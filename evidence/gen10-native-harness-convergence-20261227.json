@@ -1,0 +1,64 @@
+{
+  "schema_version": "mncs-harness.gen10-convergence-evidence.v1",
+  "campaign": "gen10-native-harness-20261227",
+  "repository": "mncs-harness",
+  "baseline": {
+    "maintained_host_files": 115,
+    "maintained_host_lines": 29806,
+    "native_mncs_files": 15,
+    "native_mncs_lines": 856,
+    "python_import_elapsed_ms": 30.0,
+    "python_import_peak_rss_kib": 16376
+  },
+  "after": {
+    "maintained_host_files": 0,
+    "maintained_host_lines": 0,
+    "native_mncs_files": 21,
+    "native_mncs_lines": 1575,
+    "native_test_suites": 3,
+    "native_tests_total": 5,
+    "native_tests_passed": 5,
+    "native_tests_failed": 0
+  },
+  "seven_repo_integrated_qualification": {
+    "repositories_composed": [
+      "mncs-stdlib",
+      "mncs-vm",
+      "mncs-platform",
+      "mncs-environment",
+      "mncs-forge",
+      "mncs-fabric",
+      "mncs-harness"
+    ],
+    "module_count": 31,
+    "entry_point": "mncs.harness.qualification.v1::harness_run_integrated_qualification",
+    "vm_artifact_id": "sha256:7cc9919f4009afabb3f2f13190b77c6d98f39d49714e5389f737ef066b59ae31",
+    "vm_compile_seconds": 12.983,
+    "transitional_c11_gcc_o2_seconds": 49.863,
+    "standalone_elf_bytes": 725616,
+    "peak_rss_kib": 4020,
+    "local_latency_ms": 1.34,
+    "local_throughput_cps": 746.9,
+    "zero_toolchain_env": "env -i PATH=/nonexistent"
+  },
+  "live_heterogeneous_qualification": [
+    {
+      "target": "alpine-musl-x86_64",
+      "worker_id": "collamore02-alpine",
+      "outcome": "PASS",
+      "execution_record_identity": "sha256:f20c31742be8367764d3e125eab226698b5ec0eac4d361cf6700aabc8a21e2ae",
+      "end_to_end_ms": 36599.6,
+      "remote_duration_seconds": 18.928,
+      "retained_output_bytes": 120,
+      "execution_phase_env": "PATH=/nonexistent"
+    },
+    {
+      "target": "rpi-aarch64",
+      "worker_id": "raspberry-pi",
+      "outcome": "TIMEOUT_DURING_C11_BOOTSTRAP",
+      "work_id": "sha256:34c87931a3dbdff75e2d2a749901c7a70404fc5eccf41062d03375bb5ca55be4",
+      "deadline_seconds": 80,
+      "finding": "Running GCC on the 31-module transitional C11 bundle exceeded 80s on constrained 512 MiB ARM64 RPi Zero 2 W, directly demonstrating why constrained workers must execute prebuilt MNCSVM01 bytecode via a pre-bootstrapped execution-only worker."
+    }
+  ]
+}

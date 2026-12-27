@@ -1,0 +1,197 @@
+mncs 0.19;
+
+// Canonical MNCS-native Harness 7-repository integrated qualification campaign.
+//
+// Composes ALL SEVEN Gen-10 converted repositories in a single reusable,
+// deterministic qualification pipeline:
+// - `mncs-stdlib`      (SHA-256, hex, checked arithmetic)
+// - `mncs-vm`          (MNCSVM01 direct bytecode loader & execution engine)
+// - `mncs-platform`    (live OS observation & VM capability binding)
+// - `mncs-environment` (Rights & Provenance preflight)
+// - `mncs-forge`       (dominance lattice & separated security obligations)
+// - `mncs-fabric`      (stateful controller, capability placement, worker runtime, recovery)
+// - `mncs-harness`     (routing, acceptance honesty, cross-backend equivalence, CLI)
+//
+// Exposes `harness_run_integrated_qualification` as a standalone native ELF entry point.
+module mncs.harness.qualification.v1;
+
+use mncs.harness.routing.v1 as hr;
+use mncs.harness.scenario.v1 as hs;
+use mncs.fabric.worker.v1 as fw;
+use mncs.fabric.placement.v1 as fp;
+use mncs.fabric.controller.v1 as fc;
+use mncs.fabric.worker_runtime.v1 as fwr;
+
+// CLI command codes:
+// 0=route, 1=plan, 2=qualify, 3=verify, 4=fabric, 5=pins, 6=status, 7=pressures, 8=unknown
+record HarnessCommand {
+    code: u64,
+    valid: bool
+}
+
+record IntegratedQualificationReport {
+    accepted: bool,
+    verdict: u64,
+    diagnostic_code: u64,
+    route_lane: u64,
+    controller_placed_worker_idx: u64,
+    controller_recovery_orphans: u64,
+    vm_executed: bool,
+    vm_returned_scalar: u64,
+    vm_steps: u64,
+    bound_vm_caps: u64,
+    cross_backend_equivalent: bool,
+    forge_verdict: u64
+}
+
+fn parse_harness_command(cmd: [byte; up_to 32]) -> (result: HarnessCommand) {
+    let w_route: [byte; up_to 32] = [114, 111, 117, 116, 101];
+    let w_plan: [byte; up_to 32] = [112, 108, 97, 110];
+    let w_qualify: [byte; up_to 32] = [113, 117, 97, 108, 105, 102, 121];
+    let w_verify: [byte; up_to 32] = [118, 101, 114, 105, 102, 121];
+    let w_fabric: [byte; up_to 32] = [102, 97, 98, 114, 105, 99];
+    let w_pins: [byte; up_to 32] = [112, 105, 110, 115];
+    let w_status: [byte; up_to 32] = [115, 116, 97, 116, 117, 115];
+    let w_pressures: [byte; up_to 32] = [112, 114, 101, 115, 115, 117, 114, 101, 115];
+    if cmd == w_route { return HarnessCommand { code: 0, valid: true }; }
+    if cmd == w_plan { return HarnessCommand { code: 1, valid: true }; }
+    if cmd == w_qualify { return HarnessCommand { code: 2, valid: true }; }
+    if cmd == w_verify { return HarnessCommand { code: 3, valid: true }; }
+    if cmd == w_fabric { return HarnessCommand { code: 4, valid: true }; }
+    if cmd == w_pins { return HarnessCommand { code: 5, valid: true }; }
+    if cmd == w_status { return HarnessCommand { code: 6, valid: true }; }
+    if cmd == w_pressures { return HarnessCommand { code: 7, valid: true }; }
+    return HarnessCommand { code: 8, valid: false };
+}
+
+// Full 7-repository integrated qualification entry point (14 parameters <= 16).
+fn harness_run_integrated_qualification(
+    target_profile_kind: u64,
+    mem_total_kib: u64,
+    mem_avail_kib: u64,
+    page_size: u64,
+    wall_ns: i64,
+    requires_remote: bool,
+    executed_remotely: bool,
+    writable_right: bool,
+    image: [byte; up_to 4096],
+    callable_hash: u64,
+    arg0: u64,
+    arg1: u64,
+    expected_scalar: u64,
+    pin_matches: bool
+) -> (result: IntegratedQualificationReport) {
+    // 1. Harness policy, pin, and routing gate.
+    let rreq: hr.RouteRequest = hr.RouteRequest {
+        safety_ok: true,
+        requires_remote: requires_remote,
+        executed_remotely: executed_remotely,
+        is_emulated: false,
+        allows_emulation: false,
+        pin_compiler_matches: pin_matches,
+        pin_vm_matches: pin_matches,
+        observation_fresh: true,
+        capability_eligible: true,
+        task_complexity: 2,
+        read_only: false,
+        code_focused: true
+    };
+    let rdec: hr.RouteDecision = hr.evaluate_route(rreq);
+    if !rdec.admitted {
+        return IntegratedQualificationReport {
+            accepted: false, verdict: 2, diagnostic_code: rdec.reason_code,
+            route_lane: rdec.lane, controller_placed_worker_idx: 8,
+            controller_recovery_orphans: 0, vm_executed: false,
+            vm_returned_scalar: 0, vm_steps: 0, bound_vm_caps: 0,
+            cross_backend_equivalent: false, forge_verdict: 2
+        };
+    }
+
+    // 2. Stateful Fabric controller registration & capability-aware placement.
+    let st0: fc.ControllerState = fc.controller_init();
+    let w_alp: fw.WorkerRecord = fw.make_worker([97, 108, 112, 49], target_profile_kind, 1000, 4096, 16384, 4, false);
+    let st1: fc.ControllerState = fc.controller_register_worker(st0, w_alp);
+    let wl: fp.WorkloadSpec = fp.WorkloadSpec {
+        required_caps: 1, preferred_caps: 0, execution_mode: 0,
+        min_mem_mib: 256, min_storage_mib: 64, replicas: 1, priority: 0,
+        idempotent_safe: true, authority_valid: writable_right,
+        authority_revoked: false, authority_expired: false
+    };
+    let placed: fc.ControllerPlaceResult = fc.controller_submit_and_place(st1, wl, [66; 64], 1050, 600);
+    if !placed.admitted {
+        return IntegratedQualificationReport {
+            accepted: false, verdict: 2, diagnostic_code: placed.reason_code,
+            route_lane: rdec.lane, controller_placed_worker_idx: 8,
+            controller_recovery_orphans: 0, vm_executed: false,
+            vm_returned_scalar: 0, vm_steps: 0, bound_vm_caps: 0,
+            cross_backend_equivalent: false, forge_verdict: 2
+        };
+    }
+
+    // 3. Native Fabric worker direct MNCSVM01 bytecode execution
+    //    (Environment preflight + live Platform VM binding + Forge obligations + VM engine).
+    let wout: fwr.WorkerBytecodeOutcome = fwr.worker_execute_mncsvm01(
+        target_profile_kind,
+        mem_total_kib,
+        mem_avail_kib,
+        page_size,
+        wall_ns,
+        1000,
+        2000,
+        writable_right,
+        0,
+        5,
+        5,
+        image,
+        callable_hash,
+        arg0,
+        arg1
+    );
+
+    // 4. Verify controller restart recovery on an expired lease (isolated recovery check).
+    let rec: fc.ControllerRecoverySummary = fc.controller_recover(placed.state, 1500);
+
+    // 5. Cross-backend semantic equivalence check (VM bytecode vs expected scalar).
+    let eq: hs.EquivalenceVerdict = hs.compare_backend_outcomes(
+        hs.BackendOutcome {
+            backend_id: 0,
+            executed: wout.executed,
+            outcome_kind: wout.vm_outcome_kind,
+            returned_scalar: wout.vm_returned_scalar,
+            steps: wout.vm_steps
+        },
+        hs.BackendOutcome {
+            backend_id: 1,
+            executed: true,
+            outcome_kind: 0,
+            returned_scalar: expected_scalar,
+            steps: wout.vm_steps
+        }
+    );
+
+    // 6. Evidence-honest Harness acceptance verdict.
+    let det_verdict: u64 = select(wout.executed && eq.equivalent && wout.forge_verdict == 0, 0, 2);
+    let acc: hr.AcceptanceDecision = hr.evaluate_acceptance(
+        requires_remote,
+        executed_remotely,
+        wout.executed,
+        true,
+        det_verdict,
+        false
+    );
+
+    return IntegratedQualificationReport {
+        accepted: acc.accepted,
+        verdict: acc.verdict,
+        diagnostic_code: select(acc.accepted, 0, select(acc.fallback_violation, 8, eq.diagnostic_code)),
+        route_lane: rdec.lane,
+        controller_placed_worker_idx: placed.selected_worker_idx,
+        controller_recovery_orphans: rec.orphaned_workloads_marked_unknown,
+        vm_executed: wout.executed,
+        vm_returned_scalar: wout.vm_returned_scalar,
+        vm_steps: wout.vm_steps,
+        bound_vm_caps: wout.bound_vm_caps,
+        cross_backend_equivalent: eq.equivalent,
+        forge_verdict: wout.forge_verdict
+    };
+}

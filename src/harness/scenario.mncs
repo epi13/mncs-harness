@@ -1,0 +1,116 @@
+mncs 0.19;
+
+// Canonical MNCS-native Harness verification scenarios, incremental planning,
+// cross-backend semantic equivalence, diagnostic classification, and Gen-10
+// compiler generation qualification.
+//
+// Preserves strict diagnostic distinctions:
+//   0=Pass, 1=Fail, 2=Unknown, 3=Unsupported, 4=UnavailableCapability,
+//   5=IncompleteExecution, 6=EnvironmentalBlocker, 7=CompilerPressure,
+//   8=OperationalRegression
+module mncs.harness.scenario.v1;
+
+// Backend identifiers:
+// 0=DirectMncsVm01Bytecode, 1=TransitionalC11Elf, 2=NativeMachineCode, 3=DistributedWorker
+
+record ScenarioSpec {
+    scenario_id: u64,
+    dep_mask: u64,
+    requires_remote: bool,
+    requires_direct_bytecode: bool,
+    min_compiler_gen: u64
+}
+
+record BackendOutcome {
+    backend_id: u64,
+    executed: bool,
+    outcome_kind: u64,
+    returned_scalar: u64,
+    steps: u64
+}
+
+record EquivalenceVerdict {
+    equivalent: bool,
+    diagnostic_code: u64,
+    diverged_scalar: bool,
+    diverged_outcome: bool
+}
+
+record CompilerGenQualification {
+    generation: u64,
+    self_hosted_ok: bool,
+    bytecode_ok: bool,
+    cross_backend_ok: bool,
+    f64_lit_pressure_open: bool,
+    parser_16_bound_open: bool,
+    native_transport_ready: bool,
+    ready_for_daemon_cutover: bool,
+    diagnostic_code: u64
+}
+
+// Dependency-aware incremental test selection: run scenario if any changed
+// repository bit overlaps `spec.dep_mask` (or if `changed_mask == 0`, run all).
+fn scenario_selected(spec: ScenarioSpec, changed_repo_mask: u64, compiler_gen: u64) -> (result: bool) {
+    if compiler_gen < spec.min_compiler_gen { return false; }
+    if changed_repo_mask == 0 { return true; }
+    return (spec.dep_mask & changed_repo_mask) != 0;
+}
+
+// Cross-backend semantic equivalence comparison (e.g. Direct MNCSVM01 Bytecode
+// vs Transitional C11 ELF vs Remote Heterogeneous Worker).
+fn compare_backend_outcomes(a: BackendOutcome, b: BackendOutcome) -> (result: EquivalenceVerdict) {
+    if !a.executed || !b.executed {
+        return EquivalenceVerdict {
+            equivalent: false,
+            diagnostic_code: 5,
+            diverged_scalar: false,
+            diverged_outcome: false
+        };
+    }
+    let div_out: bool = a.outcome_kind != b.outcome_kind;
+    let div_val: bool = a.returned_scalar != b.returned_scalar;
+    if div_out || div_val {
+        return EquivalenceVerdict {
+            equivalent: false,
+            diagnostic_code: 1,
+            diverged_scalar: div_val,
+            diverged_outcome: div_out
+        };
+    }
+    return EquivalenceVerdict {
+        equivalent: true,
+        diagnostic_code: 0,
+        diverged_scalar: false,
+        diverged_outcome: false
+    };
+}
+
+// Classify compiler generation qualification & operational daemon readiness.
+fn evaluate_compiler_qualification(
+    generation: u64,
+    self_hosted_ok: bool,
+    bytecode_ok: bool,
+    cross_backend_ok: bool,
+    f64_lit_pressure_open: bool,
+    parser_16_bound_open: bool,
+    native_transport_ready: bool
+) -> (result: CompilerGenQualification) {
+    let core_ok: bool = self_hosted_ok && bytecode_ok && cross_backend_ok;
+    let cutover_ok: bool = core_ok && native_transport_ready;
+    let diag: u64 = select(
+        !core_ok, 1,
+        select(!native_transport_ready, 6,
+            select(f64_lit_pressure_open || parser_16_bound_open, 7, 0))
+    );
+    return CompilerGenQualification {
+        generation: generation,
+        self_hosted_ok: self_hosted_ok,
+        bytecode_ok: bytecode_ok,
+        cross_backend_ok: cross_backend_ok,
+        f64_lit_pressure_open: f64_lit_pressure_open,
+        parser_16_bound_open: parser_16_bound_open,
+        native_transport_ready: native_transport_ready,
+        ready_for_daemon_cutover: cutover_ok,
+        diagnostic_code: diag
+    };
+}

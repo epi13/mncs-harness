@@ -1,0 +1,37 @@
+mncs 0.19;
+
+module mncs.harness.tests.scenario_compiler;
+
+use mncs.test.assertions;
+use mncs.test.suite;
+use mncs.harness.scenario.v1 as hs;
+
+test incremental_selection_cross_backend_and_compiler_gen() -> (result: TestResult) {
+    let sc: hs.ScenarioSpec = hs.ScenarioSpec {
+        scenario_id: 1, dep_mask: 12, requires_remote: true,
+        requires_direct_bytecode: true, min_compiler_gen: 10
+    };
+    let sel_hit: bool = hs.scenario_selected(sc, 4, 10);
+    let sel_miss: bool = hs.scenario_selected(sc, 1, 10);
+    let sel_all: bool = hs.scenario_selected(sc, 0, 10);
+    let sel_old: bool = hs.scenario_selected(sc, 0, 9);
+
+    let b_vm: hs.BackendOutcome = hs.BackendOutcome { backend_id: 0, executed: true, outcome_kind: 0, returned_scalar: 1, steps: 2 };
+    let b_c11: hs.BackendOutcome = hs.BackendOutcome { backend_id: 1, executed: true, outcome_kind: 0, returned_scalar: 1, steps: 2 };
+    let b_div: hs.BackendOutcome = hs.BackendOutcome { backend_id: 3, executed: true, outcome_kind: 0, returned_scalar: 0, steps: 2 };
+
+    let eq_ok: hs.EquivalenceVerdict = hs.compare_backend_outcomes(b_vm, b_c11);
+    let eq_div: hs.EquivalenceVerdict = hs.compare_backend_outcomes(b_vm, b_div);
+
+    // Gen-10 compiler qualification: core ok, f64/16-bound pressures open, transport pending -> env blocker(6)
+    let cq: hs.CompilerGenQualification = hs.evaluate_compiler_qualification(10, true, true, true, true, true, false);
+    let cq_ready: hs.CompilerGenQualification = hs.evaluate_compiler_qualification(10, true, true, true, false, false, true);
+
+    let ok: bool = sel_hit && !sel_miss && sel_all && !sel_old
+        && eq_ok.equivalent && eq_ok.diagnostic_code == 0
+        && !eq_div.equivalent && eq_div.diverged_scalar && eq_div.diagnostic_code == 1
+        && !cq.ready_for_daemon_cutover && cq.diagnostic_code == 6
+        && cq_ready.ready_for_daemon_cutover && cq_ready.diagnostic_code == 0;
+
+    return from_assertion(equals_bool(true, ok, 90201));
+}

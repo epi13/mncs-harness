@@ -1,0 +1,42 @@
+mncs 0.19;
+
+module mncs.harness.tests.routing_acceptance;
+
+use mncs.test.assertions;
+use mncs.test.suite;
+use mncs.harness.routing.v1 as hr;
+
+test policy_routing_and_evidence_honest_acceptance() -> (result: TestResult) {
+    let base: hr.RouteRequest = hr.RouteRequest {
+        safety_ok: true, requires_remote: true, executed_remotely: true,
+        is_emulated: false, allows_emulation: false,
+        pin_compiler_matches: true, pin_vm_matches: true,
+        observation_fresh: true, capability_eligible: true,
+        task_complexity: 2, read_only: false, code_focused: true
+    };
+    let r_ok: hr.RouteDecision = hr.evaluate_route(base);
+    let r_pin: hr.RouteDecision = hr.evaluate_route(hr.RouteRequest { ..base, pin_compiler_matches: false });
+    let r_stale: hr.RouteDecision = hr.evaluate_route(hr.RouteRequest { ..base, observation_fresh: false });
+    let r_emu: hr.RouteDecision = hr.evaluate_route(hr.RouteRequest { ..base, is_emulated: true });
+
+    // Acceptance honesty:
+    // 1. Remote request executed remotely with receipt & PASS verifier -> accepted
+    let a_ok: hr.AcceptanceDecision = hr.evaluate_acceptance(true, true, true, true, 0, false);
+    // 2. Remote request silently fell back locally -> FAIL(2), fallback_violation=true
+    let a_fb: hr.AcceptanceDecision = hr.evaluate_acceptance(true, false, true, true, 0, false);
+    // 3. Model claimed pass without deterministic verifier -> UNKNOWN(1), reason 8
+    let a_self: hr.AcceptanceDecision = hr.evaluate_acceptance(false, false, true, false, 0, true);
+    // 4. Deterministic verifier FAIL(2) -> FAIL(2), reason 7
+    let a_fail: hr.AcceptanceDecision = hr.evaluate_acceptance(false, false, true, true, 2, true);
+
+    let ok: bool = r_ok.admitted && r_ok.lane == 2
+        && !r_pin.admitted && r_pin.reason_code == 3
+        && !r_stale.admitted && r_stale.reason_code == 4
+        && !r_emu.admitted && r_emu.reason_code == 5
+        && a_ok.accepted && a_ok.verdict == 0
+        && !a_fb.accepted && a_fb.verdict == 2 && a_fb.fallback_violation && a_fb.reason_code == 2
+        && !a_self.accepted && a_self.verdict == 1 && a_self.reason_code == 8
+        && !a_fail.accepted && a_fail.verdict == 2 && a_fail.reason_code == 7;
+
+    return from_assertion(equals_bool(true, ok, 90101));
+}

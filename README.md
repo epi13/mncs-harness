@@ -1,5 +1,7 @@
 # MNCS Harness
 
+> **Gen-10 Native Convergence**: `mncs-harness` is implemented in pure MNCS (`src/harness/*.mncs`, `tests/native/*.mncs`, and `mncs/harness_*.mncs`) with zero maintained host-language source files. See [`docs/native-bootstrap.md`](docs/native-bootstrap.md) and [`evidence/gen10-native-harness-convergence-20261227.json`](evidence/gen10-native-harness-convergence-20261227.json).
+
 <!-- MNCS:generated:begin -->
 ## Project entry
 

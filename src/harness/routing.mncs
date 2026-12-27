@@ -1,0 +1,135 @@
+mncs 0.19;
+
+// Canonical MNCS-native Harness policy, routing, eligibility, freshness,
+// readiness, and toolchain pin compatibility engine.
+//
+// Enforces Harness authority invariants:
+// - Routes strictly by capability, policy, eligibility, freshness, and pin
+//   compatibility (worker names are never consulted).
+// - Remote requests that silently fell back locally are FAIL (never PASS).
+// - Deterministic verifiers decide PASS(0) / UNKNOWN(1) / FAIL(2); model
+//   output never self-promotes.
+// - Missing/stale evidence or mismatched pins remain UNKNOWN/Refused.
+module mncs.harness.routing.v1;
+
+// Route lanes:
+// 0=ReadOnlySmall, 1=OrdinaryWork, 2=CodingSpecialist, 3=EscalationLarge, 4=DeterministicVerifierOnly
+
+// Acceptance verdicts:
+// 0=PASS, 1=UNKNOWN, 2=FAIL
+
+// Routing refusal codes:
+// 0=Admitted
+// 1=SafetyPreflightDenied
+// 2=RemoteSilentFallbackViolation
+// 3=ToolchainPinMismatch
+// 4=ObservationStale
+// 5=CapabilityIneligible
+// 6=VerifierMissingOrUnknown
+// 7=VerifierFailed
+// 8=SelfPromotionForbidden
+
+record RouteRequest {
+    safety_ok: bool,
+    requires_remote: bool,
+    executed_remotely: bool,
+    is_emulated: bool,
+    allows_emulation: bool,
+    pin_compiler_matches: bool,
+    pin_vm_matches: bool,
+    observation_fresh: bool,
+    capability_eligible: bool,
+    task_complexity: u64,
+    read_only: bool,
+    code_focused: bool
+}
+
+record RouteDecision {
+    admitted: bool,
+    lane: u64,
+    reason_code: u64,
+    requires_verifier: bool
+}
+
+record AcceptanceDecision {
+    accepted: bool,
+    verdict: u64,
+    reason_code: u64,
+    fallback_violation: bool
+}
+
+fn select_lane(read_only: bool, code_focused: bool, task_complexity: u64) -> (result: u64) {
+    if read_only && task_complexity <= 1 { return 0; }
+    if code_focused && task_complexity == 2 { return 2; }
+    if task_complexity >= 3 { return 3; }
+    return 1;
+}
+
+fn evaluate_route(req: RouteRequest) -> (result: RouteDecision) {
+    if !req.safety_ok {
+        return RouteDecision { admitted: false, lane: 4, reason_code: 1, requires_verifier: true };
+    }
+    if !req.pin_compiler_matches || !req.pin_vm_matches {
+        return RouteDecision { admitted: false, lane: 4, reason_code: 3, requires_verifier: true };
+    }
+    if !req.observation_fresh {
+        return RouteDecision { admitted: false, lane: 4, reason_code: 4, requires_verifier: true };
+    }
+    if !req.capability_eligible || (req.is_emulated && !req.allows_emulation) {
+        return RouteDecision { admitted: false, lane: 4, reason_code: 5, requires_verifier: true };
+    }
+    let lane: u64 = select_lane(req.read_only, req.code_focused, req.task_complexity);
+    return RouteDecision {
+        admitted: true,
+        lane: lane,
+        reason_code: 0,
+        requires_verifier: true
+    };
+}
+
+// Evidence-honest acceptance:
+// - Remote request executed locally -> FAIL(2), reason 2 (RemoteSilentFallbackViolation).
+// - Model claim without deterministic verifier -> UNKNOWN(1), reason 8 (SelfPromotionForbidden).
+// - Verifier FAIL(2) -> FAIL(2), reason 7.
+// - Verifier UNKNOWN(1) -> UNKNOWN(1), reason 6.
+// - Verifier PASS(0) with receipt & honesty checks -> PASS(0), accepted=true.
+fn evaluate_acceptance(
+    requires_remote: bool,
+    executed_remotely: bool,
+    has_receipt: bool,
+    has_deterministic_verifier: bool,
+    verifier_verdict: u64,
+    model_claimed_pass: bool
+) -> (result: AcceptanceDecision) {
+    if requires_remote && !executed_remotely {
+        return AcceptanceDecision {
+            accepted: false, verdict: 2, reason_code: 2, fallback_violation: true
+        };
+    }
+    if !has_receipt {
+        return AcceptanceDecision {
+            accepted: false, verdict: 1, reason_code: 6, fallback_violation: false
+        };
+    }
+    if !has_deterministic_verifier {
+        return AcceptanceDecision {
+            accepted: false,
+            verdict: 1,
+            reason_code: select(model_claimed_pass, 8, 6),
+            fallback_violation: false
+        };
+    }
+    if verifier_verdict == 2 {
+        return AcceptanceDecision {
+            accepted: false, verdict: 2, reason_code: 7, fallback_violation: false
+        };
+    }
+    if verifier_verdict != 0 {
+        return AcceptanceDecision {
+            accepted: false, verdict: 1, reason_code: 6, fallback_violation: false
+        };
+    }
+    return AcceptanceDecision {
+        accepted: true, verdict: 0, reason_code: 0, fallback_violation: false
+    };
+}
