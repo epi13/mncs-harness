@@ -1,0 +1,32 @@
+[
+  {
+    "boolean": {
+      "value": true
+    }
+  },
+  {
+    "boolean": {
+      "value": false
+    }
+  },
+  {
+    "boolean": {
+      "value": true
+    }
+  },
+  {
+    "boolean": {
+      "value": true
+    }
+  },
+  {
+    "integer": {
+      "value": 1
+    }
+  },
+  {
+    "boolean": {
+      "value": true
+    }
+  }
+]

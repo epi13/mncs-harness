@@ -1,152 +1,148 @@
-name: CI
-
+name: Native harness
 on:
-  push:
-    branches: [main]
-  pull_request:
-
+  workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
-
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  verify:
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        os: [ubuntu-26.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      MNCS_NATIVE_APPLICATION_CACHE_DIR: ${{ github.workspace }}/compiler-cache
     steps:
-      - uses: actions/checkout@v4
-      - name: Checkout experiment-certified MNCS Fabric
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
-          repository: epi13/mncs-fabric
-          # EXPERIMENT_CERTIFIED_FABRIC 0.2.0a30 — exact certified revision
-          ref: 02fea5b5571e3b43a532d904f56468f99c75e482
-          path: .dependencies/mncs-fabric
-      - uses: actions/setup-python@v5
+          path: mncs-harness
+          persist-credentials: false
+      - uses: actions/checkout@v6
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install
-        run: |
-          python -m pip install -e .dependencies/mncs-fabric
-          python -m pip install -e '.[dev]'
-      - name: Provision pinned MNCS executor
-        # Product paths execute real MNCS and fail closed without an
-        # executor. Fetch the digest-verified release build (explicit,
-        # pinned in docs/MNCS_TOOLCHAIN.md) and bind it via MNCS_EXECUTOR.
-        # The transitional Python fallback is removed; this step is what
-        # keeps the normal suite on the canonical runtime.
-        run: |
-          python scripts/fetch_mncs_executor.py --dest '${{ runner.temp }}/mncs-bin/mncs-executor'
-          echo "MNCS_EXECUTOR=${{ runner.temp }}/mncs-bin/mncs-executor" >> "$GITHUB_ENV"
-      - name: Ruff
-        run: ruff check src tests scripts
-      - name: Unit tests
-        run: python -m unittest discover -s tests -v
-      - name: Enforcement boundary
-        run: python -m pytest tests/test_atlas_binding.py tests/test_atlas_enforcement.py -q -p no:cacheprovider
-      - name: Routing evaluations
-        run: elh eval
-
-  mncs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Checkout pinned MNCS toolchain
-        uses: actions/checkout@v4
+          repository: epi13/mncs-stdlib
+          ref: f04c01fb8b7729b1fd00b4419b462c411f2c4413
+          path: mncs-stdlib
+          sparse-checkout: library
+          persist-credentials: false
+      - uses: actions/checkout@v6
         with:
-          # MNCS toolchain pin — FULL immutable SHA, must match
-          # docs/MNCS_TOOLCHAIN.md. A short SHA fails: checkout resolves
-          # `ref` as a branch/tag name first (prior red main, run 34076065814).
           repository: epi13/mncs-language
-          ref: 8d79250d54d4e4241c0bb0ae6f5c632345848a6d
-          path: .dependencies/mncs-language
-      - uses: actions/setup-python@v5
+          ref: f06513c35583ab74258b360ca4a903d9b487f14f
+          path: bootstrap
+          persist-credentials: false
+      - uses: actions/checkout@v6
         with:
-          python-version: "3.13"
-      - name: Checkout experiment-certified MNCS Fabric
-        uses: actions/checkout@v4
+          repository: epi13/mncs-compiler
+          ref: 9ccfdb1917e0ae05fdb7394cf05e5e25cd3d6bf4
+          path: compiler
+          sparse-checkout: bootstrap/gen10
+          persist-credentials: false
+      - name: Apply Compiler updates including drive-letter library resolution
+        working-directory: bootstrap
+        shell: bash
+        run: |
+          for patch in windows-publication owned-admission paged-observation application-stdin static-proofs native-call-files native-cache-lock inventory-closure test-receipt; do
+            git apply --cached "../compiler/bootstrap/gen10/$patch.patch"
+          done
+          git checkout-index -f -a
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-test
+          ref: 201ebfdb0b837125c7ed582daba7f9ea0a3999f6
+          path: mncs-test
+          sparse-checkout: native
+          persist-credentials: false
+      - uses: actions/checkout@v6
         with:
           repository: epi13/mncs-fabric
-          ref: 02fea5b5571e3b43a532d904f56468f99c75e482
-          path: .dependencies/mncs-fabric
-      - name: Install
+          ref: 78e051cd1c06164e9eed6811890f1010e7128c0f
+          path: mncs-fabric
+          sparse-checkout: src/fabric
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-forge
+          ref: f21f2b869712d47dd9d1acc65c6715b72b95301b
+          path: mncs-forge
+          sparse-checkout: src/forge
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-environment
+          ref: fa304fc07382e79d749b3c4ca0fa54d398e68d87
+          path: mncs-environment
+          sparse-checkout: src/environment
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-platform
+          ref: 738295b2d1291f66206cc84505b9338db683cf1e
+          path: mncs-platform
+          sparse-checkout: src/platform
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-vm
+          ref: e7a2a73ca72a528742df7a70731a04d117fb529a
+          path: mncs-vm
+          sparse-checkout: src/vm
+          persist-credentials: false
+      - name: Build Gen-10
+        working-directory: bootstrap
+        run: cargo build --locked --release -p mncs-cli
+      - name: Verify native harness
+        shell: bash
+        working-directory: mncs-harness
         run: |
-          python -m pip install -e .dependencies/mncs-fabric
-          python -m pip install -e '.[dev]'
-      - name: Build MNCS executor
-        run: cargo build -p mncs-cli
-        working-directory: .dependencies/mncs-language
-      - name: Ruff
-        run: ruff check src tests scripts
-      - name: Toolchain identity gate
-        run: python scripts/check_toolchain_identity.py
-      - name: Artifact drift gate
-        run: python scripts/build_mncs_artifacts.py --verify
-        env:
-          MNCS_EXECUTOR: ${{ github.workspace }}/.dependencies/mncs-language/target/debug/mncs
-      - name: Conversion ledger gate
-        run: python scripts/check_conversion_ledger.py
-      - name: Real MNCS execution tests
-        run: python -m pytest tests/test_mncs_exec.py tests/test_mncs_logic.py -q -p no:cacheprovider
-        env:
-          MNCS_EXECUTOR: ${{ github.workspace }}/.dependencies/mncs-language/target/debug/mncs
-      - name: Installed-package smoke test
-        run: |
-          python -m venv /tmp/mncs-smoke-venv
-          /tmp/mncs-smoke-venv/bin/pip install -q .
-          /tmp/mncs-smoke-venv/bin/python scripts/fetch_mncs_executor.py --dest /tmp/mncs-smoke-executor
-          MNCS_EXECUTOR=/tmp/mncs-smoke-executor /tmp/mncs-smoke-venv/bin/mncs-harness route "Repair the Python tests in this repository"
-          MNCS_EXECUTOR=/tmp/mncs-smoke-executor /tmp/mncs-smoke-venv/bin/mncs-harness eval
-          MNCS_EXECUTOR=/tmp/mncs-smoke-executor /tmp/mncs-smoke-venv/bin/python -c "from mncs_harness import mncs_exec; print(mncs_exec.primary_role(True, False, True, False, False, False))"
-
-  fabric-min-supported:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Checkout minimum-supported MNCS Fabric
-        uses: actions/checkout@v4
+          cli=../bootstrap/target/release/mncs
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            ln -s mncs ../bootstrap/target/release/mncs-gen10
+            export PATH="$PWD/../bootstrap/target/release:$PATH"
+            runner=()
+          else
+            runner=("$cli" run-launcher)
+          fi
+          test -z "$(git ls-files '*.rs' '*.py' '*.sh')"
+          mkdir -p target/receipts
+          if "${runner[@]}" bin/mncs-harness unknown; then exit 1; fi
+          while read -ra cmd; do
+            echo "${cmd[1]}"
+            "${runner[@]}" "${cmd[@]}" </dev/null > "target/receipts/${cmd[1]}.json"
+          done < <(jq -r '.contracts.tests[].command.argv|@tsv' .mncs/project.json | tr -d '\r')
+          jq -se 'length==3 and ([.[].summary.passed]|add)==5 and all(.[]; .verdict=="PASS" and .execution.fallback==false and .execution.host_subprocesses==0 and .summary.passed==.selection.available_test_count)' target/receipts/*-tests.json
+          jq -e '.status=="returned" and (.call.returned[0].record.fields|map({key:.[0],value:.[1]})|from_entries|.accepted.boolean.value==false and .fallback_violation.boolean.value==true and .verdict.integer.value==2)' target/receipts/accept.json
+          for file in corpora/*.json; do
+            name=$(basename "$file" -corpus.json)
+            jq -e --slurpfile oracle "$file" 'select(.backend.name=="mncs-research-bytecode" and .status=="PASS")
+              | select(([.cases[].case_id]|sort)==([$oracle[0].cases[].id]|sort))
+              | select(all(.cases[];.status=="returned" and .expectation_met==true))
+              | {identity,status,cases:[.cases[]|{case_id,returned,status,expectation_met}]}' "target/receipts/$name.json" > target/checked.json
+            mv target/checked.json "target/receipts/$name.json"
+          done
+          jq -se 'length==9 and ([.[].cases[]]|length)==183' target/receipts/harness-*.json
+          jq -e --slurpfile tasks evals/tasks.jsonl '
+            [.cases[]|select(.case_id|startswith("eval-"))|[.case_id,(.returned[0].finite.variant_identity|split("::")|last|ascii_downcase)]]|sort == ([$tasks[]|["eval-"+.name,.expected_role]]|sort)' target/receipts/harness-routing.json
+      - uses: actions/checkout@v6
+        if: runner.os == 'Linux'
+        continue-on-error: true
         with:
           repository: epi13/mncs-fabric
-          # MIN_SUPPORTED_FABRIC 0.2.0a17 — compatibility floor, not the experiment pin
-          ref: 6285f7d3f49994e926aa0468a6cc2b644f9a3e85
-          path: .dependencies/mncs-fabric
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install minimum-supported Fabric
-        run: |
-          python -m pip install -e .dependencies/mncs-fabric
-          python -m pip install -e '.[dev]'
-      - name: Provision pinned MNCS executor
-        run: |
-          python scripts/fetch_mncs_executor.py --dest '${{ runner.temp }}/mncs-bin/mncs-executor'
-          echo "MNCS_EXECUTOR=${{ runner.temp }}/mncs-bin/mncs-executor" >> "$GITHUB_ENV"
-      - name: Minimum-supported Fabric integration
-        run: python -m unittest tests.test_persistent_fabric tests.test_fabric -v
-
-  fabric-main-canary:
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - name: Checkout MNCS Fabric main
-        uses: actions/checkout@v4
-        with:
-          repository: epi13/mncs-fabric
-          # FABRIC_MAIN_CANARY — forward compatibility only; not experiment provenance
           ref: main
-          path: .dependencies/mncs-fabric
-      - uses: actions/setup-python@v5
+          path: fabric-canary
+          sparse-checkout: src/fabric
+          persist-credentials: false
+      - name: Fabric main compatibility canary
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        working-directory: mncs-harness
+        run: |
+          ../bootstrap/target/release/mncs test tests/native/integrated_7repo_qualification_tests.mncs --library src --library ../fabric-canary/src --library ../mncs-forge/src --library ../mncs-environment/src --library ../mncs-platform/src --library ../mncs-vm/src --library ../mncs-stdlib/library --library ../mncs-test/native --step-budget 128000000 --format json > target/receipts/canary.json
+          jq -e '.verdict=="PASS" and .summary.passed==3' target/receipts/canary.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
         with:
-          python-version: "3.13"
-      - name: Install canary dependencies
-        run: |
-          python -m pip install -e .dependencies/mncs-fabric
-          python -m pip install -e '.[dev]'
-      - name: Provision pinned MNCS executor
-        run: |
-          python scripts/fetch_mncs_executor.py --dest '${{ runner.temp }}/mncs-bin/mncs-executor'
-          echo "MNCS_EXECUTOR=${{ runner.temp }}/mncs-bin/mncs-executor" >> "$GITHUB_ENV"
-      - name: Fabric-main integration tests
-        run: python -m unittest tests.test_persistent_fabric -v
+          name: harness-${{ matrix.os }}
+          path: mncs-harness/target/receipts/*.json
+          if-no-files-found: error

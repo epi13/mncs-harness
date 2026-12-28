@@ -24,3 +24,6 @@ extensions/vscode/dist/
 development-evidence/*.sqlite3
 development-evidence/*.db
 *.sock
+
+/.worktrees/
+/target/

@@ -1,18 +1,21 @@
 {
   "capabilities": [
     {
-      "contract": "actor-provenance",
+      "contract": "routing-acceptance",
       "fingerprint_sources": [
-        "src/mncs_harness/actor_provenance.py"
+        "src/harness/routing.mncs",
+        "mncs/"
       ],
-      "kind": "record-schema",
+      "kind": "native-policy",
       "stability": "experimental",
       "version": "0.1"
     },
     {
       "contract": "experiment-stack",
       "fingerprint_sources": [
-        "src/mncs_harness/experiment_stack.py"
+        "compat/experiment-stack.json",
+        "src/harness/qualification.mncs",
+        "src/harness/scenario.mncs"
       ],
       "kind": "record-schema",
       "stability": "experimental",
@@ -27,39 +30,30 @@
         "version": "0.2.0a17"
       },
       "evidence_refs": [
-        "src/mncs_harness/fabric_compat.py"
-      ],
-      "required": true
-    },
-    {
-      "contract": "mncs-commons.record-store-api",
-      "envelope": {
-        "op": "compatible-minor",
-        "version": "0.5.0.dev1"
-      },
-      "evidence_refs": [
-        "pyproject.toml"
-      ],
-      "required": true
-    },
-    {
-      "contract": "mncs-language-service.family-agent-context",
-      "envelope": {
-        "op": "compatible-minor",
-        "version": "1"
-      },
-      "evidence_refs": [
-        "src/mncs_harness/family_context.py"
+        "src/harness/qualification.mncs",
+        "tests/native/integrated_7repo_qualification_tests.mncs"
       ],
       "required": true
     }
   ],
   "entry": [
-    "python -m unittest discover -s tests"
+    "bin/mncs-harness integrated-7repo-qualification-tests --step-budget 128000000 --format json",
+    "bin/mncs-harness routing-acceptance-tests --step-budget 128000000 --format json",
+    "bin/mncs-harness scenario-compiler-tests --step-budget 128000000 --format json",
+    "bin/mncs-harness accept --args tests/silent-fallback.json",
+    "bin/mncs-harness harness-atlas --backend mncs-research-bytecode --output-dir target/results/harness-atlas",
+    "bin/mncs-harness harness-eligibility --backend mncs-research-bytecode --output-dir target/results/harness-eligibility",
+    "bin/mncs-harness harness-fabric --backend mncs-research-bytecode --output-dir target/results/harness-fabric",
+    "bin/mncs-harness harness-freshness --backend mncs-research-bytecode --output-dir target/results/harness-freshness",
+    "bin/mncs-harness harness-pins --backend mncs-research-bytecode --output-dir target/results/harness-pins",
+    "bin/mncs-harness harness-policy --backend mncs-research-bytecode --output-dir target/results/harness-policy",
+    "bin/mncs-harness harness-readiness --backend mncs-research-bytecode --output-dir target/results/harness-readiness",
+    "bin/mncs-harness harness-routing --backend mncs-research-bytecode --output-dir target/results/harness-routing",
+    "bin/mncs-harness harness-verdict --backend mncs-research-bytecode --output-dir target/results/harness-verdict"
   ],
   "purpose": "MNCS Harness is a policy-aware operator harness for routing work across configured models, executing narrowly scoped tools, and accepting or escalating results for a particular deployment.",
   "repository": "mncs-harness",
   "schema_version": "mncs.project-view/1",
-  "source_identity": "sha256:fb62e968d34b8e5ab4fea2f10ce39d3ee51b40651b70ec85d56e69dc5f91f002",
+  "source_identity": "sha256:09a7e2883b43550aaaa044cf6a3ed0dcc46687e3b156f83c5aadd5136ca10f67",
   "structure": {}
 }

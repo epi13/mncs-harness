@@ -1,0 +1,396 @@
+#!/usr/bin/env -S mncs-gen10 run-launcher
+{
+  "schema_version": "mncs.launcher/1",
+  "descriptor": "../applications/launcher.json",
+  "step_budget": 2000000,
+  "inspect_arguments": 1,
+  "routes": {
+    "integrated-7repo-qualification-tests": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "test",
+        {
+          "relative": "../tests/native/integrated_7repo_qualification_tests.mncs"
+        },
+        "--library",
+        {
+          "relative": "../src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-fabric/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-forge/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-environment/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-platform/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-vm/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-test/native"
+        }
+      ]
+    },
+    "routing-acceptance-tests": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "test",
+        {
+          "relative": "../tests/native/routing_acceptance_tests.mncs"
+        },
+        "--library",
+        {
+          "relative": "../src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-fabric/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-forge/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-environment/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-platform/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-vm/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-test/native"
+        }
+      ]
+    },
+    "scenario-compiler-tests": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "test",
+        {
+          "relative": "../tests/native/scenario_compiler_tests.mncs"
+        },
+        "--library",
+        {
+          "relative": "../src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-fabric/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-forge/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-environment/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-platform/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-vm/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-test/native"
+        }
+      ]
+    },
+    "route": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "call",
+        {
+          "relative": "../src/harness/routing.mncs"
+        },
+        "--module",
+        "mncs.harness.routing.v1",
+        "--function",
+        "evaluate_route",
+        "--library",
+        {
+          "relative": "../src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-fabric/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-forge/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-environment/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-platform/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-vm/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        }
+      ]
+    },
+    "accept": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "call",
+        {
+          "relative": "../src/harness/routing.mncs"
+        },
+        "--module",
+        "mncs.harness.routing.v1",
+        "--function",
+        "evaluate_acceptance",
+        "--library",
+        {
+          "relative": "../src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-fabric/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-forge/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-environment/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-platform/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-vm/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        }
+      ]
+    },
+    "qualify": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "call",
+        {
+          "relative": "../src/harness/qualification.mncs"
+        },
+        "--module",
+        "mncs.harness.qualification.v1",
+        "--function",
+        "harness_run_integrated_qualification",
+        "--library",
+        {
+          "relative": "../src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-fabric/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-forge/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-environment/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-platform/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-vm/src"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        }
+      ]
+    },
+    "harness-atlas": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/harness_atlas.mncs"
+        },
+        "--corpus",
+        {
+          "relative": "../corpora/harness-atlas-corpus.json"
+        }
+      ]
+    },
+    "harness-eligibility": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/harness_eligibility.mncs"
+        },
+        "--corpus",
+        {
+          "relative": "../corpora/harness-eligibility-corpus.json"
+        }
+      ]
+    },
+    "harness-fabric": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/harness_fabric.mncs"
+        },
+        "--corpus",
+        {
+          "relative": "../corpora/harness-fabric-corpus.json"
+        }
+      ]
+    },
+    "harness-freshness": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/harness_freshness.mncs"
+        },
+        "--corpus",
+        {
+          "relative": "../corpora/harness-freshness-corpus.json"
+        }
+      ]
+    },
+    "harness-pins": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/harness_pins.mncs"
+        },
+        "--corpus",
+        {
+          "relative": "../corpora/harness-pins-corpus.json"
+        }
+      ]
+    },
+    "harness-policy": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/harness_policy.mncs"
+        },
+        "--corpus",
+        {
+          "relative": "../corpora/harness-policy-corpus.json"
+        }
+      ]
+    },
+    "harness-readiness": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/harness_readiness.mncs"
+        },
+        "--corpus",
+        {
+          "relative": "../corpora/harness-readiness-corpus.json"
+        }
+      ]
+    },
+    "harness-routing": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/harness_routing.mncs"
+        },
+        "--corpus",
+        {
+          "relative": "../corpora/harness-routing-corpus.json"
+        }
+      ]
+    },
+    "harness-verdict": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/harness_verdict.mncs"
+        },
+        "--corpus",
+        {
+          "relative": "../corpora/harness-verdict-corpus.json"
+        }
+      ]
+    }
+  }
+}

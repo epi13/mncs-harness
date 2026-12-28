@@ -1,4 +1,5 @@
 # Distributed residency and manual routing
+> Historical operator documentation. The retired elh commands and systemd examples are unavailable. See the [native launcher](../README.md).
 
 MNCS Harness 0.6 consumes the persistent Fabric fleet, observes each worker's
 installed and loaded Ollama models, selects at most one preferred resident

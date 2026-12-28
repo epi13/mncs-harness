@@ -1,4 +1,5 @@
 # MNCS Fabric integration
+> Historical operator documentation. The retired elh commands and systemd examples are unavailable. See the [native launcher](../README.md).
 
 Fabric is optional. With the bundled configuration, the harness remains local
 Ollama-only because `[fabric].enabled = false`. Enabling Fabric makes configured

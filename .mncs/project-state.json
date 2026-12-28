@@ -2,7 +2,19 @@
   "schema_version": "mncs.project-intent/1",
   "purpose": "MNCS Harness is a policy-aware operator harness for routing work across configured models, executing narrowly scoped tools, and accepting or escalating results for a particular deployment.",
   "entry": [
-    "python -m unittest discover -s tests"
+    "bin/mncs-harness integrated-7repo-qualification-tests --step-budget 128000000 --format json",
+    "bin/mncs-harness routing-acceptance-tests --step-budget 128000000 --format json",
+    "bin/mncs-harness scenario-compiler-tests --step-budget 128000000 --format json",
+    "bin/mncs-harness accept --args tests/silent-fallback.json",
+    "bin/mncs-harness harness-atlas --backend mncs-research-bytecode --output-dir target/results/harness-atlas",
+    "bin/mncs-harness harness-eligibility --backend mncs-research-bytecode --output-dir target/results/harness-eligibility",
+    "bin/mncs-harness harness-fabric --backend mncs-research-bytecode --output-dir target/results/harness-fabric",
+    "bin/mncs-harness harness-freshness --backend mncs-research-bytecode --output-dir target/results/harness-freshness",
+    "bin/mncs-harness harness-pins --backend mncs-research-bytecode --output-dir target/results/harness-pins",
+    "bin/mncs-harness harness-policy --backend mncs-research-bytecode --output-dir target/results/harness-policy",
+    "bin/mncs-harness harness-readiness --backend mncs-research-bytecode --output-dir target/results/harness-readiness",
+    "bin/mncs-harness harness-routing --backend mncs-research-bytecode --output-dir target/results/harness-routing",
+    "bin/mncs-harness harness-verdict --backend mncs-research-bytecode --output-dir target/results/harness-verdict"
   ],
   "milestones": [
     {

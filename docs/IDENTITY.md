@@ -1,4 +1,5 @@
 # MNCS Harness identity and compatibility
+> Historical operator documentation. The retired elh commands and systemd examples are unavailable. See the [native launcher](../README.md).
 
 The canonical public identity of this project is:
 

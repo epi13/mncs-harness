@@ -11,22 +11,14 @@ authority boundary (see `docs/IDENTITY.md`) is load-bearing:
 
 This file adopts the ecosystem agent contract bound in mncs-actions
 (`AGENTS.md` there) with the language mirror in mncs-language. It is
-enforced by `tests/test_agent_contract.py`: every path named below must
-exist. Contract drift is a defect.
+checked through the native suites and policy corpora. Contract drift is a defect.
 
 ## 1. MNCS-language is the implementation default
 
-Decision logic that MNCS can express belongs in MNCS source under
-`mncs/`, not in `src/mncs_harness/` Python. Host code here is I/O,
-process management, transport, approval interaction, and the string/bytes
-boundary that encodes host observations into MNCS-callable values.
-Authoritative decision kernels live in `mncs/harness_*.mncs` with executable
-corpora under `corpora/`; `src/mncs_harness/mncs_logic.py` is their
-evidence-pinned host projection, never a second authority. Before adding
-capability to the harness, check mncs-language (`library/std`,
-`library/core`); a missing MNCS capability is a language-pressure event
-routed to mncs-language and recorded in `docs/language-pressure.md`, never
-a reason to grow a harness-local substitute.
+Maintain routing, acceptance and qualification in `src/harness/`. The
+standalone policy kernels in `mncs/` have executable cases in `corpora/`.
+Use Stdlib for shared functionality. Route missing capabilities to the
+owning repository and record language gaps in `docs/language-pressure.md`.
 
 ## 2. Pressure routing
 
